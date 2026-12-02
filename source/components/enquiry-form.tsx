@@ -6,6 +6,14 @@ import { Check, FileUp, RefreshCw, Send, ShieldCheck, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { categories } from "@/lib/services";
 
+function withAdClick(href: string) {
+  try {
+    const url = new URL(href), mem = (window as { __crmAdClick?: unknown }).__crmAdClick;
+    if (typeof mem === "string") for (const [k, v] of new URLSearchParams(mem)) if (!url.searchParams.has(k)) url.searchParams.set(k, v);
+    return url.toString();
+  } catch { return href; }
+}
+
 type EnquiryFormProps = {
   initialService?: string;
   businessSector?: string;
@@ -112,7 +120,9 @@ export function EnquiryForm({ initialService = "", businessSector = "", title = 
       return;
     }
     files.forEach(file => data.append("files", file));
-    data.set("sourceUrl", window.location.href);
+    // The page plus this visit's Google Ads click (window.__crmAdClick, from crm.racecargraphics.uk/embed/ad-click.js),
+    // so the CRM can report the enquiry to Google Ads even without the ad cookie.
+    data.set("sourceUrl", withAdClick(window.location.href));
     setSending(true);
     try {
       const response = await fetch("/api/enquiry", { method: "POST", body: data });
